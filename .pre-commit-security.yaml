@@ -1,0 +1,95 @@
+# XAU Gold Trading Analysis - Pre-commit Security Hooks
+# สร้างโดย: DevSecOps Team (วอลต์/ไพพ์)
+# วันที่: 2026-03-24
+#
+# Installation:
+#   pip install pre-commit
+#   pre-commit install
+#   pre-commit install --hook-type commit-msg
+
+repos:
+  # General file checks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: check-added-large-files
+        args: ['--maxkb=1000']
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: destroyed-symlinks
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+
+  # Secret detection
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        args: ['--baseline', '.secrets.baseline']
+        exclude: package.lock.json
+
+  # TruffleHog secret scanning
+  - repo: https://github.com/trufflesecurity/trufflehog
+    rev: v3.63.0
+    hooks:
+      - id: trufflehog
+        entry: trufflehog
+        language: system
+        args: ['git', 'file://.', '--since-commit', 'HEAD', '--only-verified', '--fail']
+
+  # ESLint security (if eslint is installed)
+  - repo: local
+    hooks:
+      - id: eslint-security
+        name: ESLint Security Check
+        entry: pnpm eslint -c eslint.security.config.mjs
+        language: system
+        files: \.(ts|tsx|js|jsx)$
+        pass_filenames: false
+        args: ['.']
+
+  # Dependency audit
+  - repo: local
+    hooks:
+      - id: pnpm-audit
+        name: pnpm Audit
+        entry: pnpm audit --audit-level high
+        language: system
+        pass_filenames: false
+        files: package.json
+
+  # Docker security scan (if Dockerfile changed)
+  - repo: local
+    hooks:
+      - id: dockerfile-lint
+        name: Dockerfile Lint
+        entry: hadolint
+        language: system
+        files: Dockerfile
+        pass_filenames: true
+
+  # Terraform security (if .tf files changed)
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.86.0
+    hooks:
+      - id: terraform_validate
+      - id: terraform_tflint
+      - id: terraform_tfsec
+        files: \.tf$
+
+  # GitLeaks
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.1
+    hooks:
+      - id: gitleaks
+
+  # Commit message linting (conventional commits)
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.1.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, security]

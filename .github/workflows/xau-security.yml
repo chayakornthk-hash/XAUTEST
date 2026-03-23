@@ -1,0 +1,322 @@
+# XAU Gold Trading Analysis - Security CI/CD Pipeline
+# สร้างโดย: DevSecOps Team (วอลต์/ไพพ์)
+# วันที่: 2026-03-24
+
+name: XAU Security Pipeline
+
+on:
+  push:
+    branches: [main, develop, 'climpire/*']
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * *' # Daily at 2 AM UTC
+  workflow_dispatch: # Manual trigger
+
+env:
+  NODE_VERSION: '20'
+  PNPM_VERSION: '8'
+
+jobs:
+  # ========================================================================
+  # Job 1: Secret Detection
+  # ========================================================================
+  secret-scan:
+    name: 🔐 Secret Detection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: TruffleHog OSS Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --debug --only-verified
+
+      - name: GitLeaks Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ========================================================================
+  # Job 2: Static Application Security Testing (SAST)
+  # ========================================================================
+  sast:
+    name: 🔍 SAST Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run ESLint Security Plugin
+        run: |
+          if [ -f eslint.security.config.mjs ]; then
+            pnpm eslint -c eslint.security.config.mjs . --ext .ts,.tsx,.js,.jsx
+          else
+            echo "No security ESLint config found, skipping"
+          fi
+        continue-on-error: true
+
+      - name: Run npm audit
+        run: |
+          npm audit --audit-level=moderate --production
+        continue-on-error: false
+
+      - name: Run Snyk Security Scan
+        uses: snyk/actions/node@master
+        continue-on-error: true
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high --file=package.json
+
+      - name: Upload Snyk results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: snyk.sarif
+        continue-on-error: true
+
+  # ========================================================================
+  # Job 3: CodeQL Analysis
+  # ========================================================================
+  codeql:
+    name: 🧠 CodeQL Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript, typescript
+          queries: security-extended,security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript"
+
+  # ========================================================================
+  # Job 4: Dependency Vulnerability Check
+  # ========================================================================
+  dependency-check:
+    name: 📦 Dependency Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run pnpm audit
+        run: |
+          pnpm audit --prod --audit-level high
+        continue-on-error: true
+
+      - name: Run OWASP Dependency-Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'xau-gold-trading'
+          path: '.'
+          format: 'ALL'
+          args: >
+            --enableRetired
+            --enableExperimental
+            --failOnCVSS 7
+
+      - name: Upload Dependency Check Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-check-report
+          path: reports/
+
+  # ========================================================================
+  # Job 5: Container Security Scan
+  # ========================================================================
+  container-scan:
+    name: 🐳 Container Scan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build -t xau-app:${{ github.sha }} .
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'xau-app:${{ github.sha }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+      - name: Upload Trivy scan results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Run Trivy (table output)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'xau-app:${{ github.sha }}'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+
+  # ========================================================================
+  # Job 6: Security Quality Gate
+  # ========================================================================
+  security-gate:
+    name: ✅ Security Gate
+    runs-on: ubuntu-latest
+    needs: [secret-scan, sast, codeql, dependency-check]
+    if: always()
+    steps:
+      - name: Check Security Results
+        run: |
+          echo "=========================================="
+          echo "Security Quality Gate Check"
+          echo "=========================================="
+          
+          SECRET_SCAN=${{ needs.secret-scan.result }}
+          SAST=${{ needs.sast.result }}
+          CODEQL=${{ needs.codeql.result }}
+          DEP_CHECK=${{ needs.dependency-check.result }}
+          
+          echo "Secret Scan: $SECRET_SCAN"
+          echo "SAST: $SAST"
+          echo "CodeQL: $CODEQL"
+          echo "Dependency Check: $DEP_CHECK"
+          
+          if [[ "$SECRET_SCAN" == "success" && "$SAST" == "success" && "$CODEQL" == "success" ]]; then
+            echo "✅ All critical security checks passed"
+            echo "Ready for deployment"
+            exit 0
+          else
+            echo "❌ Security checks failed"
+            echo "Review the failed jobs above"
+            exit 1
+          fi
+
+  # ========================================================================
+  # Job 7: Infrastructure Security Scan (Terraform)
+  # ========================================================================
+  terraform-scan:
+    name: 🏗️ Infrastructure Scan
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check for Terraform files
+        id: check_tf
+        run: |
+          if find . -name "*.tf" -type f 2>/dev/null | grep -q .; then
+            echo "has_tf=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_tf=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Checkov
+        if: steps.check_tf.outputs.has_tf == 'true'
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: terraform/
+          framework: terraform
+          output_format: sarif
+          output_file_path: reports/checkov.sarif
+
+      - name: Upload Checkov results
+        if: steps.check_tf.outputs.has_tf == 'true'
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true
+        with:
+          sarif_file: reports/checkov.sarif
+
+  # ========================================================================
+  # Job 8: Security Report
+  # ========================================================================
+  security-report:
+    name: 📊 Security Report
+    runs-on: ubuntu-latest
+    needs: [security-gate, container-scan]
+    if: always() && github.event_name == 'pull_request'
+    steps:
+      - name: Generate Security Report
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const jobs = [
+              { name: 'Secret Detection', result: '${{ needs.secret-scan.result }}' },
+              { name: 'SAST Scan', result: '${{ needs.sast.result }}' },
+              { name: 'CodeQL Analysis', result: '${{ needs.codeql.result }}' },
+              { name: 'Dependency Scan', result: '${{ needs.dependency-check.result }}' },
+              { name: 'Container Scan', result: '${{ needs.container-scan.result }}' }
+            ];
+            
+            const statusEmoji = {
+              success: '✅',
+              failure: '❌',
+              skipped: '⏭️',
+              cancelled: '🚫'
+            };
+            
+            let body = '## 🔒 Security Scan Results\n\n';
+            body += '| Check | Status |\n';
+            body += '|-------|--------|\n';
+            
+            for (const job of jobs) {
+              const emoji = statusEmoji[job.result] || '❓';
+              body += `| ${job.name} | ${emoji} ${job.result} |\n`;
+            }
+            
+            body += '\n';
+            
+            const allPassed = jobs.every(j => j.result === 'success');
+            if (allPassed) {
+              body += '✅ **All security checks passed!**\n';
+            } else {
+              body += '⚠️ **Some security checks failed. Please review the details.**\n';
+            }
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
