@@ -1,0 +1,140 @@
+/**
+ * XAU Gold Price Component Tests - Template
+ * 
+ * ตัวอย่าง Test Cases สำหรับ Gold Price Display Component
+ * ให้ Dev Team นำไป implement ใน src/components/gold/
+ */
+
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+// Mock data สำหรับการทดสอบ
+const mockGoldPrice = {
+  symbol: 'XAUUSD',
+  bid: 2034.50,
+  ask: 2035.00,
+  spread: 0.50,
+  change: 12.30,
+  changePercent: 0.61,
+  high: 2038.00,
+  low: 2025.00,
+  open: 2022.20,
+  close: 2034.50,
+  timestamp: '2026-03-24T00:00:00Z',
+  volume: 123456,
+};
+
+const mockGoldPriceNegative = {
+  ...mockGoldPrice,
+  change: -8.50,
+  changePercent: -0.42,
+};
+
+describe('GoldPriceDisplay Component', () => {
+  // TC-DATA-001: ความถูกต้องของราคาทอง
+  describe('Price Display Accuracy', () => {
+    it('should display current bid/ask price correctly', () => {
+      // render(<GoldPriceDisplay price={mockGoldPrice} />);
+      // expect(screen.getByTestId('bid-price')).toHaveTextContent('2,034.50');
+      // expect(screen.getByTestId('ask-price')).toHaveTextContent('2,035.00');
+    });
+
+    it('should display price change with correct formatting', () => {
+      // Positive change = green
+      // render(<GoldPriceDisplay price={mockGoldPrice} />);
+      // expect(screen.getByTestId('price-change')).toHaveClass('text-green-500');
+      // expect(screen.getByTestId('price-change')).toHaveTextContent('+12.30 (+0.61%)');
+      
+      // Negative change = red
+      // render(<GoldPriceDisplay price={mockGoldPriceNegative} />);
+      // expect(screen.getByTestId('price-change')).toHaveClass('text-red-500');
+      // expect(screen.getByTestId('price-change')).toHaveTextContent('-8.50 (-0.42%)');
+    });
+
+    it('should display high/low/open prices', () => {
+      // render(<GoldPriceDisplay price={mockGoldPrice} />);
+      // expect(screen.getByTestId('high-price')).toHaveTextContent('2,038.00');
+      // expect(screen.getByTestId('low-price')).toHaveTextContent('2,025.00');
+      // expect(screen.getByTestId('open-price')).toHaveTextContent('2,022.20');
+    });
+  });
+
+  // TC-DATA-002: การอัพเดทราคาอัตโนมัติ
+  describe('Real-time Price Updates', () => {
+    it('should update price when new data arrives', async () => {
+      // const { rerender } = render(<GoldPriceDisplay price={mockGoldPrice} />);
+      // 
+      // // Simulate price update
+      // const updatedPrice = { ...mockGoldPrice, bid: 2035.00, ask: 2035.50 };
+      // rerender(<GoldPriceDisplay price={updatedPrice} />);
+      // 
+      // await waitFor(() => {
+      //   expect(screen.getByTestId('bid-price')).toHaveTextContent('2,035.00');
+      // });
+    });
+
+    it('should handle WebSocket connection', async () => {
+      // Mock WebSocket
+      // const mockWs = {
+      //   send: vi.fn(),
+      //   close: vi.fn(),
+      // };
+      // global.WebSocket = vi.fn(() => mockWs);
+      
+      // render(<GoldPriceDisplay symbol="XAUUSD" />);
+      // 
+      // // Verify WebSocket connection
+      // expect(global.WebSocket).toHaveBeenCalledWith(
+      //   expect.stringContaining('/ws/gold/XAUUSD')
+      // );
+    });
+
+    it('should show connection status', () => {
+      // render(<GoldPriceDisplay price={mockGoldPrice} connectionStatus="connected" />);
+      // expect(screen.getByTestId('connection-status')).toHaveClass('text-green');
+      // 
+      // render(<GoldPriceDisplay price={mockGoldPrice} connectionStatus="disconnected" />);
+      // expect(screen.getByTestId('connection-status')).toHaveClass('text-red');
+    });
+  });
+
+  // TC-DATA-003: การจัดการข้อมูลขาดหาย
+  describe('Data Gap Handling', () => {
+    it('should show loading state when data is fetching', () => {
+      // render(<GoldPriceDisplay loading={true} />);
+      // expect(screen.getByTestId('price-skeleton')).toBeInTheDocument();
+      // expect(screen.queryByTestId('bid-price')).not.toBeInTheDocument();
+    });
+
+    it('should display error message when data fetch fails', () => {
+      // render(<GoldPriceDisplay error="Connection timeout" />);
+      // expect(screen.getByText('ข้อมูลล่าช้า')).toBeInTheDocument();
+      // expect(screen.getByText('กำลังเชื่อมต่อ...')).toBeInTheDocument();
+    });
+
+    it('should show stale data warning when data is outdated', () => {
+      // const stalePrice = { ...mockGoldPrice, timestamp: '2026-03-23T00:00:00Z' };
+      // render(<GoldPriceDisplay price={stalePrice} isStale={true} />);
+      // expect(screen.getByTestId('stale-warning')).toBeInTheDocument();
+    });
+  });
+
+  // Additional: User Interactions
+  describe('User Interactions', () => {
+    it('should refresh price when refresh button clicked', async () => {
+      // const onRefresh = vi.fn();
+      // render(<GoldPriceDisplay price={mockGoldPrice} onRefresh={onRefresh} />);
+      // 
+      // await userEvent.click(screen.getByTestId('refresh-btn'));
+      // expect(onRefresh).toHaveBeenCalled();
+    });
+
+    it('should switch between price formats (2 decimals / 0 decimals)', async () => {
+      // render(<GoldPriceDisplay price={mockGoldPrice} />);
+      // 
+      // await userEvent.click(screen.getByTestId('format-toggle'));
+      // expect(screen.getByTestId('bid-price')).toHaveTextContent('2035');
+    });
+  });
+});

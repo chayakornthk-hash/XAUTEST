@@ -1,0 +1,238 @@
+/**
+ * XAU E2E Tests - Playwright Template
+ * 
+ * ตัวอย่าง End-to-End Tests สำหรับโปรเจกต์ XAU
+ * ทดสอบ user journey ต่างๆ
+ * 
+ * Usage: npx playwright test e2e.spec.ts
+ */
+
+import { test, expect } from '@playwright/test';
+
+// Test data
+const TEST_USER = {
+  email: 'test@example.com',
+  password: 'TestPassword123!',
+};
+
+test.describe('XAU Gold Trading Analysis', () => {
+  test.beforeEach(async ({ page }) => {
+    // เปิดหน้าแรกก่อนแต่ละ test
+    await page.goto('/');
+  });
+
+  /**
+   * E2E-001: User Journey - View Gold Price and Analysis
+   * ผู้ใช้เปิดหน้า Dashboard และดูราคาทอง
+   */
+  test('user can view gold price on dashboard', async ({ page }) => {
+    // 1. ตรวจสอบว่าแสดงราคาทอง
+    await expect(page.getByTestId('gold-price-display')).toBeVisible();
+    await expect(page.getByTestId('bid-price')).toBeVisible();
+    await expect(page.getByTestId('ask-price')).toBeVisible();
+    
+    // 2. ตรวจสอบว่าแสดงการเปลี่ยนแปลง
+    await expect(page.getByTestId('price-change')).toBeVisible();
+    
+    // 3. ตรวจสอบ timestamp
+    await expect(page.getByTestId('last-updated')).toBeVisible();
+    
+    // 4. คลิก refresh
+    await page.click('[data-testid="refresh-price-btn"]');
+    
+    // 5. รอการอัพเดท
+    await expect(page.getByTestId('price-loading')).not.toBeVisible();
+  });
+
+  /**
+   * E2E-002: User Journey - View Chart
+   * ผู้ใช้ดูกราฟราคาทอง
+   */
+  test('user can view and interact with gold price chart', async ({ page }) => {
+    // 1. เปิดหน้า Chart
+    await page.click('[data-testid="nav-chart"]');
+    await expect(page).toHaveURL(/.*chart.*/);
+    
+    // 2. รอกราฟโหลด
+    await expect(page.getByTestId('chart-container')).toBeVisible();
+    await expect(page.getByTestId('chart-loading')).not.toBeVisible();
+    
+    // 3. เปลี่ยน timeframe
+    await page.selectOption('[data-testid="timeframe-select"]', '1D');
+    await expect(page.getByTestId('chart-loading')).toBeVisible();
+    await expect(page.getByTestId('chart-loading')).not.toBeVisible();
+    
+    // 4. เปลี่ยนเป็น 1 สัปดาห์
+    await page.selectOption('[data-testid="timeframe-select"]', '1W');
+    await expect(page.getByTestId('chart-loading')).not.toBeVisible();
+    
+    // 5. Zoom และ pan (ถ้ารองรับ)
+    const chart = page.getByTestId('chart-container');
+    await chart.dragTo(chart, { sourcePosition: { x: 200, y: 200 }, targetPosition: { x: 400, y: 200 } });
+  });
+
+  /**
+   * E2E-003: User Journey - View AI Prediction
+   * ผู้ใช้ดูการวิเคราะห์ AI
+   */
+  test('user can view AI prediction', async ({ page }) => {
+    // 1. ไปที่หน้า Prediction
+    await page.click('[data-testid="nav-prediction"]');
+    
+    // 2. รอ AI โหลด
+    await expect(page.getByTestId('ai-prediction-card')).toBeVisible({ timeout: 10000 });
+    
+    // 3. ตรวจสอบข้อมูลที่แสดง
+    await expect(page.getByTestId('prediction-direction')).toBeVisible();
+    await expect(page.getByTestId('confidence-score')).toBeVisible();
+    await expect(page.getByTestId('target-price')).toBeVisible();
+    
+    // 4. ดู reasoning
+    await page.click('[data-testid="show-reasoning-btn"]');
+    await expect(page.getByTestId('prediction-reasoning')).toBeVisible();
+    
+    // 5. ดู technical indicators
+    await expect(page.getByText(/MA:|RSI:|MACD:/)).toBeVisible();
+  });
+
+  /**
+   * E2E-004: User Journey - View Backtest Results
+   * ผู้ใช้ดูผลการทดสอบย้อนหลัง
+   */
+  test('user can view backtest results', async ({ page }) => {
+    // 1. ไปที่หน้า Backtest
+    await page.click('[data-testid="nav-backtest"]');
+    
+    // 2. ตั้งค่า parameters
+    await page.selectOption('[data-testid="backtest-period"]', '30');
+    await page.selectOption('[data-testid="backtest-timeframe"]', '4H');
+    
+    // 3. รัน backtest
+    await page.click('[data-testid="run-backtest-btn"]');
+    
+    // 4. รอผล
+    await expect(page.getByTestId('backtest-loading')).toBeVisible();
+    await expect(page.getByTestId('backtest-loading')).not.toBeVisible({ timeout: 30000 });
+    
+    // 5. ตรวจสอบผลลัพธ์
+    await expect(page.getByTestId('backtest-accuracy')).toBeVisible();
+    await expect(page.getByTestId('backtest-profit-loss')).toBeVisible();
+    
+    // 6. ตรวจสอบ accuracy ต้องอยู่ในช่วง 0-100%
+    const accuracyText = await page.getByTestId('backtest-accuracy').textContent();
+    const accuracy = parseFloat(accuracyText?.replace('%', '') || '0');
+    expect(accuracy).toBeGreaterThanOrEqual(0);
+    expect(accuracy).toBeLessThanOrEqual(100);
+  });
+
+  /**
+   * E2E-005: Real-time Price Updates
+   * ทดสอบการอัพเดทราคาแบบ real-time
+   */
+  test('price updates in real-time', async ({ page }) => {
+    // 1. ไปที่ Dashboard
+    await page.goto('/dashboard');
+    
+    // 2. บันทึกราคาปัจจุบัน
+    const initialPrice = await page.getByTestId('bid-price').textContent();
+    
+    // 3. รอการอัพเดท (ถ้ามี WebSocket หรือ polling)
+    await page.waitForTimeout(10000); // รอ 10 วินาที
+    
+    // 4. ตรวจสอบ timestamp ว่าอัพเดท
+    const lastUpdated = await page.getByTestId('last-updated').textContent();
+    expect(lastUpdated).not.toBe('');
+  });
+
+  /**
+   * E2E-006: Error Handling
+   * ทดสอบการจัดการ error
+   */
+  test('handles connection errors gracefully', async ({ page }) => {
+    // 1. Block API requests เพื่อจำลอง error
+    await page.route('**/api/gold/price', (route) => route.abort('internetdisconnected'));
+    
+    // 2. Refresh หน้า
+    await page.reload();
+    
+    // 3. ตรวจสอบว่าแสดง error message ที่เหมาะสม
+    await expect(page.getByTestId('connection-error')).toBeVisible();
+    await expect(page.getByText('ข้อมูลล่าช้า')).toBeVisible();
+    
+    // 4. ยกเลิก blocking และ retry
+    await page.unroute('**/api/gold/price');
+    await page.click('[data-testid="retry-btn"]');
+    
+    // 5. ตรวจสอบว่าโหลดสำเร็จ
+    await expect(page.getByTestId('gold-price-display')).toBeVisible();
+  });
+
+  /**
+   * E2E-007: Mobile Responsive
+   * ทดสอบบน mobile viewport
+   */
+  test('dashboard is responsive on mobile', async ({ page }) => {
+    // 1. ตั้งค่า mobile viewport
+    await page.setViewportSize({ width: 375, height: 667 });
+    
+    // 2. เปิดหน้า Dashboard
+    await page.goto('/dashboard');
+    
+    // 3. ตรวจสอบว่า UI แสดงถูกต้องบน mobile
+    await expect(page.getByTestId('gold-price-display')).toBeVisible();
+    
+    // 4. ตรวจสอบ hamburger menu (ถ้ามี)
+    const menuButton = page.getByTestId('mobile-menu-btn');
+    if (await menuButton.isVisible()) {
+      await menuButton.click();
+      await expect(page.getByTestId('mobile-nav')).toBeVisible();
+    }
+  });
+
+  /**
+   * E2E-008: Performance - Page Load
+   * ทดสอบความเร็วในการโหลดหน้า
+   */
+  test('dashboard loads within acceptable time', async ({ page }) => {
+    // 1. วัดเวลาโหลดหน้า
+    const startTime = Date.now();
+    
+    await page.goto('/dashboard');
+    await expect(page.getByTestId('gold-price-display')).toBeVisible();
+    
+    const loadTime = Date.now() - startTime;
+    
+    // 2. ตรวจสอบว่าโหลดเร็วพอ (< 5 วินาที)
+    expect(loadTime).toBeLessThan(5000);
+    
+    // 3. ตรวจสอบ Lighthouse metrics (ถ้ารองรับ)
+    // const metrics = await page.evaluate(() => performance.getEntriesByType('navigation'));
+  });
+});
+
+/**
+ * Authentication Tests (ถ้ามีระบบ login)
+ */
+test.describe('Authentication', () => {
+  test.skip('user can login', async ({ page }) => {
+    await page.goto('/login');
+    
+    await page.fill('[data-testid="email-input"]', TEST_USER.email);
+    await page.fill('[data-testid="password-input"]', TEST_USER.password);
+    await page.click('[data-testid="login-btn"]');
+    
+    await expect(page).toHaveURL('/dashboard');
+    await expect(page.getByTestId('user-menu')).toBeVisible();
+  });
+
+  test.skip('shows error on invalid credentials', async ({ page }) => {
+    await page.goto('/login');
+    
+    await page.fill('[data-testid="email-input"]', 'wrong@example.com');
+    await page.fill('[data-testid="password-input"]', 'wrongpassword');
+    await page.click('[data-testid="login-btn"]');
+    
+    await expect(page.getByTestId('login-error')).toBeVisible();
+    await expect(page).toHaveURL('/login');
+  });
+});
