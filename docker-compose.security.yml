@@ -1,0 +1,131 @@
+# XAU Gold Trading Analysis - Docker Compose Security Configuration
+# สร้างโดย: DevSecOps Team (วอลต์/ไพพ์)
+# วันที่: 2026-03-24
+#
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.security.yml up
+
+version: '3.8'
+
+services:
+  app:
+    # Security: Run as non-root user
+    user: "1001:1001"
+    
+    # Security: Read-only root filesystem
+    read_only: true
+    
+    # Security: Prevent privilege escalation
+    security_opt:
+      - no-new-privileges:true
+    
+    # Security: Drop all capabilities, add only necessary ones
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    
+    # Security: tmpfs for writable directories
+    tmpfs:
+      - /tmp:noexec,nosuid,size=100m
+      - /var/cache:noexec,nosuid,size=50m
+    
+    # Security: Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    
+    # Security: Health check
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Security: Restart policy
+    restart: unless-stopped
+    
+    # Security: Environment (no sensitive data here, use secrets)
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    
+    # Security: Use secrets for sensitive data
+    secrets:
+      - api_key_yahoo
+      - api_key_alpha
+      - db_password
+      - jwt_secret
+      - encryption_key
+    
+    # Security: Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "xau-app"
+
+  # Redis Cache with security
+  redis:
+    image: redis:7-alpine
+    user: "999:999"  # redis user
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=50m
+      - /data:noexec,nosuid,size=100m
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-redispass}
+      --maxmemory 128mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    sysctls:
+      - net.core.somaxconn=511
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+# Secrets configuration (use Docker secrets or env files)
+secrets:
+  api_key_yahoo:
+    file: ./secrets/yahoo_api_key.txt
+  api_key_alpha:
+    file: ./secrets/alpha_vantage_api_key.txt
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
+  encryption_key:
+    file: ./secrets/encryption_key.txt
+
+# Networks with isolation
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+  frontend:
+    driver: bridge
+    internal: false
+  backend:
+    driver: bridge
+    internal: true  # No external access
