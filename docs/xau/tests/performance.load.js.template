@@ -1,0 +1,220 @@
+/**
+ * XAU Performance Load Tests - k6 Template
+ * 
+ * ตัวอย่าง Load Tests สำหรับโปรเจกต์ XAU
+ * TC-PERF-001: Concurrent Users
+ * TC-PERF-002: Market Open Load Spike
+ * TC-PERF-004: AI Prediction Latency
+ * 
+ * Usage: k6 run performance.load.js
+ */
+
+import http from 'k6/http';
+import { check, sleep, group } from 'k6';
+import { Rate, Trend, Counter } from 'k6/metrics';
+
+// Custom metrics
+const priceAccuracy = new Rate('price_accuracy');
+const aiPredictionLatency = new Trend('ai_prediction_latency');
+const chartLoadTime = new Trend('chart_load_time');
+const errors = new Counter('errors');
+
+// Test configuration
+export const options = {
+  stages: [
+    // Ramp up
+    { duration: '2m', target: 100 },   // 2 นาที: 0 → 100 users
+    { duration: '5m', target: 100 },   // 5 นาที: คงที่ 100 users
+    
+    // TC-PERF-002: Market Open Load Spike
+    { duration: '30s', target: 500 },  // 30 วินาที: Spike to 500 users
+    { duration: '2m', target: 500 },   // 2 นาที: คงที่ 500 users
+    { duration: '30s', target: 1000 }, // 30 วินาที: Spike to 1000 users
+    { duration: '2m', target: 1000 },  // 2 นาที: คงที่ 1000 users
+    
+    // Ramp down
+    { duration: '2m', target: 0 },     // 2 นาที: Ramp down to 0
+  ],
+  thresholds: {
+    // TC-PERF-001: Performance Benchmarks
+    http_req_duration: ['p(95)<3000'],  // 95% ของ requests ต้องเร็วกว่า 3 วินาที
+    http_req_failed: ['rate<0.01'],     // Error rate < 1%
+    
+    // TC-PERF-004: AI Prediction Latency
+    ai_prediction_latency: ['p(95)<5000'], // 95% ของ AI predictions ต้องเร็วกว่า 5 วินาที
+    
+    // Chart load time
+    chart_load_time: ['p(95)<3000'],    // Chart load < 3 seconds
+  },
+};
+
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:8810';
+
+export default function () {
+  group('Dashboard Load', () => {
+    // 1. โหลดหน้า Dashboard (ราคาทอง)
+    const priceRes = http.get(`${BASE_URL}/api/gold/price`, {
+      tags: { name: 'GetGoldPrice' },
+    });
+    
+    check(priceRes, {
+      'price status is 200': (r) => r.status === 200,
+      'price response < 500ms': (r) => r.timings.duration < 500,
+      'price has required fields': (r) => {
+        const body = JSON.parse(r.body);
+        return body.bid && body.ask && body.timestamp;
+      },
+    });
+    
+    if (priceRes.status !== 200) {
+      errors.add(1, { type: 'price_fetch_error' });
+    }
+    
+    sleep(1);
+  });
+
+  group('Chart Data Load', () => {
+    // 2. โหลดข้อมูลกราฟ (TC-PERF-003)
+    const chartStart = Date.now();
+    
+    const chartRes = http.get(`${BASE_URL}/api/gold/historical?timeframe=1H&limit=100`, {
+      tags: { name: 'GetChartData' },
+    });
+    
+    const chartDuration = Date.now() - chartStart;
+    chartLoadTime.add(chartDuration);
+    
+    check(chartRes, {
+      'chart status is 200': (r) => r.status === 200,
+      'chart load < 3s': (r) => r.timings.duration < 3000,
+      'chart data is array': (r) => Array.isArray(JSON.parse(r.body)),
+      'chart has OHLC data': (r) => {
+        const data = JSON.parse(r.body);
+        return data.length > 0 && data[0].open && data[0].high && data[0].low && data[0].close;
+      },
+    });
+    
+    sleep(2);
+  });
+
+  group('AI Prediction', () => {
+    // 3. ขอ AI Prediction (TC-PERF-004)
+    const aiStart = Date.now();
+    
+    const aiRes = http.post(
+      `${BASE_URL}/api/ai/predict`,
+      JSON.stringify({
+        symbol: 'XAUUSD',
+        timeframe: '4H',
+        indicators: ['MA', 'RSI', 'MACD'],
+      }),
+      {
+        headers: { 'Content-Type': 'application/json' },
+        tags: { name: 'AIPrediction' },
+      }
+    );
+    
+    const aiDuration = Date.now() - aiStart;
+    aiPredictionLatency.add(aiDuration);
+    
+    check(aiRes, {
+      'AI prediction status is 200': (r) => r.status === 200,
+      'AI prediction < 2s': (r) => r.timings.duration < 2000,
+      'AI has direction': (r) => {
+        const body = JSON.parse(r.body);
+        return ['UP', 'DOWN', 'NEUTRAL'].includes(body.direction);
+      },
+      'AI has confidence': (r) => {
+        const body = JSON.parse(r.body);
+        return body.confidence >= 0 && body.confidence <= 1;
+      },
+    });
+    
+    if (aiRes.status !== 200 || aiDuration > 5000) {
+      errors.add(1, { type: 'ai_prediction_slow_or_failed' });
+    }
+    
+    sleep(3);
+  });
+
+  group('Backtest Request', () => {
+    // 4. ขอ Backtest results (less frequent)
+    if (Math.random() < 0.1) { // 10% ของ users
+      const backtestRes = http.get(
+        `${BASE_URL}/api/ai/backtest?days=7&timeframe=4H`,
+        { tags: { name: 'GetBacktest' } }
+      );
+      
+      check(backtestRes, {
+        'backtest status is 200': (r) => r.status === 200,
+        'backtest has accuracy': (r) => {
+          const body = JSON.parse(r.body);
+          return typeof body.accuracy === 'number';
+        },
+      });
+    }
+    
+    sleep(2);
+  });
+
+  group('Real-time Updates Simulation', () => {
+    // 5. จำลองการ poll ข้อมูล real-time
+    for (let i = 0; i < 5; i++) {
+      const pollRes = http.get(`${BASE_URL}/api/gold/price`, {
+        tags: { name: 'PollGoldPrice' },
+      });
+      
+      check(pollRes, {
+        'poll status is 200': (r) => r.status === 200,
+      });
+      
+      sleep(5); // Poll ทุก 5 วินาที
+    }
+  });
+}
+
+// Stress test scenario
+export function stressTest() {
+  const options = {
+    stages: [
+      { duration: '1m', target: 100 },
+      { duration: '2m', target: 500 },
+      { duration: '2m', target: 1000 },
+      { duration: '2m', target: 2000 }, // Stress test
+      { duration: '2m', target: 0 },
+    ],
+  };
+  
+  // Same test logic as default
+}
+
+// Soak test scenario (ทดสอบระยะยาว)
+export function soakTest() {
+  const options = {
+    stages: [
+      { duration: '5m', target: 100 },
+      { duration: '1h', target: 100 },   // คงที่ 1 ชั่วโมง
+      { duration: '5m', target: 200 },
+      { duration: '1h', target: 200 },   // คงที่ 1 ชั่วโมง
+      { duration: '5m', target: 0 },
+    ],
+  };
+  
+  // Same test logic as default
+}
+
+// Spike test scenario (TC-PERF-002)
+export function spikeTest() {
+  const options = {
+    stages: [
+      { duration: '1m', target: 100 },
+      { duration: '10s', target: 1000 }, // Spike ทันที
+      { duration: '2m', target: 1000 },
+      { duration: '10s', target: 100 },  // กลับสู่ปกติ
+      { duration: '2m', target: 100 },
+      { duration: '1m', target: 0 },
+    ],
+  };
+  
+  // Same test logic as default
+}

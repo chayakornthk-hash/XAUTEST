@@ -1,0 +1,213 @@
+/**
+ * XAU AI Prediction Component Tests - Template
+ * 
+ * ตัวอย่าง Test Cases สำหรับ AI Prediction Component
+ * TC-AI-001 ถึง TC-AI-004
+ */
+
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+
+// Mock data สำหรับ AI Prediction
+const mockPrediction = {
+  direction: 'UP', // 'UP' | 'DOWN' | 'NEUTRAL'
+  confidence: 0.75,
+  targetPrice: 2040.00,
+  currentPrice: 2035.00,
+  stopLoss: 2030.00,
+  takeProfit: 2050.00,
+  timeframe: '4H',
+  indicators: {
+    ma: 'bullish', // 'bullish' | 'bearish' | 'neutral'
+    rsi: 65,
+    macd: 'positive', // 'positive' | 'negative' | 'neutral'
+    bb: 'middle', // 'upper' | 'middle' | 'lower'
+  },
+  reasoning: [
+    'ราคาทะลุ MA20 ขึ้นมา',
+    'RSI อยู่ในโซนกลางไม่ overbought',
+    'MACD ตัดขึ้น',
+  ],
+  generatedAt: '2026-03-24T00:00:00Z',
+  validUntil: '2026-03-24T04:00:00Z',
+};
+
+const mockBacktestResult = {
+  totalPredictions: 180,
+  correctPredictions: 108,
+  accuracy: 0.60,
+  precision: 0.58,
+  recall: 0.55,
+  f1Score: 0.565,
+  profitLoss: 1250.50,
+  maxDrawdown: -350.00,
+  sharpeRatio: 1.2,
+  period: { from: '2026-01-01', to: '2026-03-24' },
+  timeframe: '4H',
+};
+
+describe('AIPredictionCard Component', () => {
+  // TC-AI-001: AI Prediction Display
+  describe('Prediction Display', () => {
+    it('should display prediction direction with correct styling', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // // UP = Green
+      // expect(screen.getByTestId('prediction-direction')).toHaveTextContent('แนวโน้ม: ขึ้น');
+      // expect(screen.getByTestId('prediction-direction')).toHaveClass('text-green-500');
+      
+      // // DOWN = Red
+      // const downPrediction = { ...mockPrediction, direction: 'DOWN' };
+      // rerender(<AIPredictionCard prediction={downPrediction} />);
+      // expect(screen.getByTestId('prediction-direction')).toHaveClass('text-red-500');
+    });
+
+    it('should display confidence score with color coding', () => {
+      // High confidence (>70%) = Green
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // expect(screen.getByTestId('confidence-score')).toHaveTextContent('75%');
+      // expect(screen.getByTestId('confidence-bar')).toHaveClass('bg-green-500');
+      
+      // Medium confidence (40-70%) = Yellow
+      // const mediumConfidence = { ...mockPrediction, confidence: 0.55 };
+      // rerender(<AIPredictionCard prediction={mediumConfidence} />);
+      // expect(screen.getByTestId('confidence-bar')).toHaveClass('bg-yellow-500');
+      
+      // Low confidence (<40%) = Red
+      // const lowConfidence = { ...mockPrediction, confidence: 0.30 };
+      // rerender(<AIPredictionCard prediction={lowConfidence} />);
+      // expect(screen.getByTestId('confidence-bar')).toHaveClass('bg-red-500');
+    });
+
+    it('should display target price and risk levels', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // expect(screen.getByTestId('target-price')).toHaveTextContent('2,040.00');
+      // expect(screen.getByTestId('stop-loss')).toHaveTextContent('2,030.00');
+      // expect(screen.getByTestId('take-profit')).toHaveTextContent('2,050.00');
+      // expect(screen.getByTestId('risk-reward')).toHaveTextContent('RR: 1:1.5');
+    });
+
+    it('should display technical indicators summary', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // expect(screen.getByText('MA: Bullish')).toBeInTheDocument();
+      // expect(screen.getByText('RSI: 65')).toBeInTheDocument();
+      // expect(screen.getByText('MACD: Positive')).toBeInTheDocument();
+    });
+
+    it('should display AI reasoning', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // expect(screen.getByText('ราคาทะลุ MA20 ขึ้นมา')).toBeInTheDocument();
+      // expect(screen.getByText('RSI อยู่ในโซนกลางไม่ overbought')).toBeInTheDocument();
+    });
+  });
+
+  // TC-AI-002: Price Target Accuracy Display
+  describe('Price Target Display', () => {
+    it('should calculate and display potential profit/loss', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // const potentialProfit = mockPrediction.takeProfit - mockPrediction.currentPrice;
+      // const potentialLoss = mockPrediction.currentPrice - mockPrediction.stopLoss;
+      // 
+      // expect(screen.getByTestId('potential-profit')).toHaveTextContent('+15.00');
+      // expect(screen.getByTestId('potential-loss')).toHaveTextContent('-5.00');
+    });
+
+    it('should show prediction validity period', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // 
+      // expect(screen.getByTestId('valid-until')).toHaveTextContent('หมดอายุ: 04:00');
+    });
+  });
+
+  // TC-AI-003: Backtest Results Display
+  describe('Backtest Results Display', () => {
+    it('should display backtest summary', () => {
+      // render(<BacktestResults result={mockBacktestResult} />);
+      // 
+      // expect(screen.getByTestId('accuracy')).toHaveTextContent('60%');
+      // expect(screen.getByTestId('total-predictions')).toHaveTextContent('180');
+      // expect(screen.getByTestId('profit-loss')).toHaveTextContent('+1,250.50');
+    });
+
+    it('should highlight metrics with color coding', () => {
+      // Profit = Green
+      // expect(screen.getByTestId('profit-loss')).toHaveClass('text-green-500');
+      // 
+      // Accuracy >= 60% = Green
+      // expect(screen.getByTestId('accuracy')).toHaveClass('text-green-500');
+    });
+
+    it('should display detailed metrics', () => {
+      // render(<BacktestResults result={mockBacktestResult} />);
+      // 
+      // expect(screen.getByText('Precision: 58%')).toBeInTheDocument();
+      // expect(screen.getByText('Recall: 55%')).toBeInTheDocument();
+      // expect(screen.getByText('F1 Score: 0.565')).toBeInTheDocument();
+      // expect(screen.getByText('Max Drawdown: -350.00')).toBeInTheDocument();
+    });
+  });
+
+  // TC-AI-004: Confidence Score Validation
+  describe('Confidence Score Validation', () => {
+    it('should warn when confidence is too low', () => {
+      // const lowConfidence = { ...mockPrediction, confidence: 0.30 };
+      // render(<AIPredictionCard prediction={lowConfidence} />);
+      // 
+      // expect(screen.getByTestId('low-confidence-warning')).toBeInTheDocument();
+      // expect(screen.getByText('ความมั่นใจต่ำ ควรรอสัญญาณที่ชัดเจนกว่า')).toBeInTheDocument();
+    });
+
+    it('should disable action buttons when confidence is low', () => {
+      // const lowConfidence = { ...mockPrediction, confidence: 0.30 };
+      // render(<AIPredictionCard prediction={lowConfidence} />);
+      // 
+      // expect(screen.getByTestId('trade-btn')).toBeDisabled();
+    });
+  });
+
+  // Additional: Loading and Error States
+  describe('Loading and Error States', () => {
+    it('should show loading skeleton while fetching prediction', () => {
+      // render(<AIPredictionCard loading={true} />);
+      // expect(screen.getByTestId('prediction-skeleton')).toBeInTheDocument();
+    });
+
+    it('should handle prediction fetch error', () => {
+      // render(<AIPredictionCard error="AI Model unavailable" />);
+      // expect(screen.getByText('ไม่สามารถโหลดการวิเคราะห์ได้')).toBeInTheDocument();
+    });
+
+    it('should show last update time', () => {
+      // render(<AIPredictionCard prediction={mockPrediction} />);
+      // expect(screen.getByTestId('last-updated')).toHaveTextContent('อัพเดท: 00:00');
+    });
+  });
+});
+
+// Backtest calculation utilities test
+describe('Backtest Calculations', () => {
+  it('should calculate accuracy correctly', () => {
+    // const predictions = [
+    //   { actual: 'UP', predicted: 'UP' }, // correct
+    //   { actual: 'DOWN', predicted: 'DOWN' }, // correct
+    //   { actual: 'UP', predicted: 'NEUTRAL' }, // wrong
+    // ];
+    // 
+    // const accuracy = calculateAccuracy(predictions);
+    // expect(accuracy).toBe(0.67); // 2/3
+  });
+
+  it('should calculate MAPE correctly', () => {
+    // const predictions = [
+    //   { actual: 2000, predicted: 2020 }, // error 1%
+    //   { actual: 2100, predicted: 2079 }, // error 1%
+    // ];
+    // 
+    // const mape = calculateMAPE(predictions);
+    // expect(mape).toBe(1.0); // 1% average
+  });
+});

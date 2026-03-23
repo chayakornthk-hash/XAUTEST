@@ -1,0 +1,273 @@
+/**
+ * XAU Backend API Tests - Template
+ * 
+ * ตัวอย่าง Test Cases สำหรับ Backend API
+ * TC-DATA-001, TC-AI-001, TC-SEC-006, TC-PERF-004
+ */
+
+import request from 'supertest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+
+// Mock app - ให้ Dev implement ตามจริง
+// import { app } from '../server/app';
+
+describe('Gold Price API', () => {
+  // TC-DATA-001: ความถูกต้องของราคาทอง
+  describe('GET /api/gold/price', () => {
+    it('should return current gold price with correct structure', async () => {
+      // const res = await request(app)
+      //   .get('/api/gold/price')
+      //   .expect(200)
+      //   .expect('Content-Type', /json/);
+      // 
+      // expect(res.body).toHaveProperty('symbol', 'XAUUSD');
+      // expect(res.body).toHaveProperty('bid');
+      // expect(res.body).toHaveProperty('ask');
+      // expect(res.body).toHaveProperty('timestamp');
+      // expect(typeof res.body.bid).toBe('number');
+      // expect(typeof res.body.ask).toBe('number');
+      // expect(res.body.ask).toBeGreaterThan(res.body.bid);
+    });
+
+    it('should return price within acceptable latency', async () => {
+      // const start = Date.now();
+      // const res = await request(app).get('/api/gold/price');
+      // const duration = Date.now() - start;
+      // 
+      // expect(duration).toBeLessThan(500); // < 500ms
+      // expect(res.status).toBe(200);
+    });
+
+    it('should return cached flag when using cached data', async () => {
+      // Mock data source failure
+      // const res = await request(app).get('/api/gold/price');
+      // 
+      // if (res.body.cached) {
+      //   expect(res.body).toHaveProperty('cachedAt');
+      //   expect(res.body).toHaveProperty('staleWarning', true);
+      // }
+    });
+
+    it('should handle data source errors gracefully', async () => {
+      // Mock complete data source failure
+      // const res = await request(app).get('/api/gold/price');
+      // 
+      // Even when failing, should return something useful
+      // expect([200, 503]).toContain(res.status);
+    });
+  });
+
+  describe('GET /api/gold/historical', () => {
+    it('should return historical data with correct timeframe', async () => {
+      // const res = await request(app)
+      //   .get('/api/gold/historical?timeframe=1H&limit=100')
+      //   .expect(200);
+      // 
+      // expect(Array.isArray(res.body)).toBe(true);
+      // expect(res.body.length).toBeLessThanOrEqual(100);
+      // 
+      // const firstCandle = res.body[0];
+      // expect(firstCandle).toHaveProperty('timestamp');
+      // expect(firstCandle).toHaveProperty('open');
+      // expect(firstCandle).toHaveProperty('high');
+      // expect(firstCandle).toHaveProperty('low');
+      // expect(firstCandle).toHaveProperty('close');
+      // expect(firstCandle).toHaveProperty('volume');
+    });
+
+    it('should validate timeframe parameter', async () => {
+      // const res = await request(app)
+      //   .get('/api/gold/historical?timeframe=INVALID')
+      //   .expect(400);
+      // 
+      // expect(res.body.error).toContain('Invalid timeframe');
+    });
+
+    it('should limit max data points to prevent abuse', async () => {
+      // const res = await request(app)
+      //   .get('/api/gold/historical?limit=10000')
+      //   .expect(200);
+      // 
+      // Should cap at max allowed (e.g., 1000)
+      // expect(res.body.length).toBeLessThanOrEqual(1000);
+    });
+  });
+});
+
+describe('AI Prediction API', () => {
+  // TC-AI-001: AI Prediction
+  describe('POST /api/ai/predict', () => {
+    it('should return prediction with required fields', async () => {
+      // const res = await request(app)
+      //   .post('/api/ai/predict')
+      //   .send({
+      //     symbol: 'XAUUSD',
+      //     timeframe: '4H',
+      //     indicators: ['MA', 'RSI', 'MACD']
+      //   })
+      //   .expect(200);
+      // 
+      // expect(res.body).toHaveProperty('direction');
+      // expect(['UP', 'DOWN', 'NEUTRAL']).toContain(res.body.direction);
+      // expect(res.body).toHaveProperty('confidence');
+      // expect(res.body.confidence).toBeGreaterThanOrEqual(0);
+      // expect(res.body.confidence).toBeLessThanOrEqual(1);
+      // expect(res.body).toHaveProperty('targetPrice');
+      // expect(res.body).toHaveProperty('generatedAt');
+    });
+
+    // TC-PERF-004: AI Prediction Response Time
+    it('should complete prediction within 2 seconds', async () => {
+      // const start = Date.now();
+      // const res = await request(app)
+      //   .post('/api/ai/predict')
+      //   .send({ symbol: 'XAUUSD', timeframe: '4H' });
+      // const duration = Date.now() - start;
+      // 
+      // expect(res.status).toBe(200);
+      // expect(duration).toBeLessThan(2000);
+    });
+
+    it('should validate required parameters', async () => {
+      // const res = await request(app)
+      //   .post('/api/ai/predict')
+      //   .send({}) // Missing required fields
+      //   .expect(400);
+      // 
+      // expect(res.body.error).toContain('symbol is required');
+    });
+
+    it('should handle AI model errors gracefully', async () => {
+      // Mock AI model failure
+      // const res = await request(app)
+      //   .post('/api/ai/predict')
+      //   .send({ symbol: 'XAUUSD', timeframe: '4H' });
+      // 
+      // expect(res.status).toBe(503);
+      // expect(res.body.error).toContain('AI Model unavailable');
+    });
+  });
+
+  describe('GET /api/ai/backtest', () => {
+    it('should return backtest results', async () => {
+      // const res = await request(app)
+      //   .get('/api/ai/backtest?days=30&timeframe=4H')
+      //   .expect(200);
+      // 
+      // expect(res.body).toHaveProperty('accuracy');
+      // expect(res.body).toHaveProperty('totalPredictions');
+      // expect(res.body).toHaveProperty('profitLoss');
+      // expect(res.body.accuracy).toBeGreaterThanOrEqual(0);
+      // expect(res.body.accuracy).toBeLessThanOrEqual(1);
+    });
+
+    it('should validate date range', async () => {
+      // const res = await request(app)
+      //   .get('/api/ai/backtest?days=365') // Too long
+      //   .expect(400);
+      // 
+      // expect(res.body.error).toContain('Max backtest period is 90 days');
+    });
+  });
+});
+
+describe('Security Tests', () => {
+  // TC-SEC-006: Rate Limiting
+  describe('Rate Limiting', () => {
+    it('should enforce rate limits', async () => {
+      // Make requests up to limit
+      // for (let i = 0; i < 100; i++) {
+      //   await request(app).get('/api/gold/price');
+      // }
+      // 
+      // Next request should be rate limited
+      // const res = await request(app).get('/api/gold/price');
+      // expect(res.status).toBe(429);
+      // expect(res.body.error).toContain('Rate limit exceeded');
+    });
+
+    it('should include rate limit headers', async () => {
+      // const res = await request(app).get('/api/gold/price');
+      // 
+      // expect(res.headers).toHaveProperty('x-ratelimit-limit');
+      // expect(res.headers).toHaveProperty('x-ratelimit-remaining');
+      // expect(res.headers).toHaveProperty('x-ratelimit-reset');
+    });
+  });
+
+  // TC-SEC-007: SQL Injection Prevention
+  describe('SQL Injection Prevention', () => {
+    it('should sanitize SQL injection attempts', async () => {
+      // const maliciousInputs = [
+      //   "1'; DROP TABLE users; --",
+      //   "1 OR 1=1",
+      //   "1 UNION SELECT * FROM users",
+      // ];
+      // 
+      // for (const input of maliciousInputs) {
+      //   const res = await request(app)
+      //     .get(`/api/gold/historical?symbol=${encodeURIComponent(input)}`);
+      //   
+      //   // Should not crash or return unexpected data
+      //   expect([200, 400, 404]).toContain(res.status);
+      // }
+    });
+  });
+
+  // TC-SEC-004: HTTPS Enforcement
+  describe('Security Headers', () => {
+    it('should include security headers', async () => {
+      // const res = await request(app).get('/api/gold/price');
+      // 
+      // expect(res.headers).toHaveProperty('x-content-type-options', 'nosniff');
+      // expect(res.headers).toHaveProperty('x-frame-options', 'DENY');
+      // expect(res.headers).toHaveProperty('x-xss-protection', '1; mode=block');
+    });
+
+    it('should not expose server information', async () => {
+      // const res = await request(app).get('/api/gold/price');
+      // 
+      // expect(res.headers['x-powered-by']).toBeUndefined();
+      // expect(res.headers['server']).toBeUndefined();
+    });
+  });
+
+  describe('CORS', () => {
+    it('should reject requests from unauthorized origins', async () => {
+      // const res = await request(app)
+      //   .get('/api/gold/price')
+      //   .set('Origin', 'https://malicious-site.com');
+      // 
+      // expect(res.headers['access-control-allow-origin']).not.toBe('https://malicious-site.com');
+    });
+  });
+});
+
+describe('Performance Tests', () => {
+  // TC-PERF-001: Concurrent Users
+  describe('Load Handling', () => {
+    it('should handle multiple concurrent requests', async () => {
+      // const requests = Array(50).fill(null).map(() => 
+      //   request(app).get('/api/gold/price')
+      // );
+      // 
+      // const responses = await Promise.all(requests);
+      // const successCount = responses.filter(r => r.status === 200).length;
+      // 
+      // expect(successCount).toBeGreaterThanOrEqual(45); // 90% success rate
+    });
+
+    it('should maintain response time under load', async () => {
+      // const start = Date.now();
+      // const requests = Array(20).fill(null).map(() => 
+      //   request(app).get('/api/gold/price')
+      // );
+      // 
+      // await Promise.all(requests);
+      // const duration = Date.now() - start;
+      // 
+      // Should complete 20 requests in reasonable time
+      // expect(duration).toBeLessThan(5000); // 5 seconds for 20 requests
+    });
+  });
+});
