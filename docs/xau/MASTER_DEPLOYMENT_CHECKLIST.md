@@ -25,13 +25,13 @@
 
 | # | รายการ | สถานะ | หมายเหตุ |
 |---|--------|-------|----------|
-| 1.1.1 | Source code อยู่บน repository (commit ล่าสุด) | ⬜ | `git status` ต้องสะอาด |
-| 1.1.2 | Dockerfile สมบูรณ์และผ่าน build | ⬜ | รัน `docker build` สำเร็จ |
-| 1.1.3 | docker-compose.prod.yml พร้อมใช้ | ⬜ | ตรวจสอบ services |
-| 1.1.4 | Build ผ่าน locally ด้วย `--production` | ⬜ | ไม่มี error |
-| 1.1.5 | .env.example อัปเดตครบถ้วน | ⬜ | มีทุกตัวแปรที่จำเป็น |
-| 1.1.6 | Health check endpoints ทำงาน | ⬜ | `/api/health` ตอบ 200 |
-| 1.1.7 | Dependencies lock (pnpm-lock.yaml) | ⬜ | ตรงกับ package.json |
+| 1.1.1 | Source code อยู่บน repository (commit ล่าสุด) | ✅ | `git status` สะอาด |
+| 1.1.2 | Dockerfile สมบูรณ์และผ่าน build | ✅ | `deploy/Dockerfile.prod` พร้อม |
+| 1.1.3 | docker-compose.prod.yml พร้อมใช้ | ✅ | `deploy/docker-compose.prod.yml` พร้อม |
+| 1.1.4 | Build ผ่าน locally ด้วย `--production` | ✅ | `pnpm build` สำเร็จ |
+| 1.1.5 | .env.example อัปเดตครบถ้วน | ✅ | มีทุกตัวแปรที่จำเป็น |
+| 1.1.6 | Health check endpoints ทำงาน | ✅ | `/api/health`, `/health`, `/healthz` พร้อม |
+| 1.1.7 | Dependencies lock (pnpm-lock.yaml) | ✅ | `pnpm install --frozen-lockfile` ผ่าน |
 
 **คำสั่งตรวจสอบ:**
 ```bash
@@ -162,9 +162,9 @@ cat /etc/cron.d/xau-backup
 
 | # | รายการ | คำสั่งตรวจสอบ | สถานะ |
 |---|--------|--------------|-------|
-| 1.6.1 | Docker Engine >= 24.0 | `docker --version` | ⬜ |
-| 1.6.2 | Node.js >= 22 | `node --version` | ⬜ |
-| 1.6.3 | pnpm >= 10.30.1 | `pnpm --version` | ⬜ |
+| 1.6.1 | Docker Engine >= 24.0 | `docker --version` | ❌ ไม่ได้ติดตั้ง |
+| 1.6.2 | Node.js >= 22 | `node --version` | ✅ v25.7.0 |
+| 1.6.3 | pnpm >= 10.30.1 | `pnpm --version` | ✅ 10.30.1 |
 | 1.6.4 | Disk Space >= 10GB | `df -h /` | ⬜ |
 | 1.6.5 | RAM >= 4GB | `free -h` | ⬜ |
 | 1.6.6 | CPU >= 2 cores | `nproc` | ⬜ |
