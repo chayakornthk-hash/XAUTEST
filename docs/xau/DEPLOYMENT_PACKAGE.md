@@ -4,7 +4,7 @@
 > 
 > จัดทำโดย: Planning Team (คลิโอ)
 > วันที่: 2026-03-24
-> สถานะ: v0.1 Draft
+> สถานะ: **v1.0 - Ready for Deployment**
 
 ---
 
@@ -12,6 +12,7 @@
 
 | เอกสาร | รายละเอียด | สำหรับทีม |
 |--------|-----------|----------|
+| [MASTER_DEPLOYMENT_CHECKLIST.md](./MASTER_DEPLOYMENT_CHECKLIST.md) | **รายการตรวจสอบรวมสำหรับการ Deploy** | ทุกทีม |
 | [XAU_DEPLOYMENT_RUNBOOK.md](./XAU_DEPLOYMENT_RUNBOOK.md) | คู่มือการ Deploy ฉบับสมบูรณ์ | ทุกทีม |
 | [checklists/INFRASTRUCTURE_CHECKLIST.md](./checklists/INFRASTRUCTURE_CHECKLIST.md) | รายการตรวจสอบ Infrastructure | DevSecOps, Operations |
 | [checklists/DEPENDENCY_MATRIX.md](./checklists/DEPENDENCY_MATRIX.md) | ตาราง Dependencies ข้ามทีม | ทุกทีม |
@@ -199,6 +200,7 @@ curl http://localhost:8790/api/health
 | เวอร์ชัน | วันที่ | รายละเอียด | ผู้แก้ไข |
 |---------|-------|-----------|----------|
 | v0.1 | 2026-03-24 | สร้างเอกสารครั้งแรก | คลิโอ |
+| v1.0 | 2026-03-24 | เพิ่ม Master Deployment Checklist | คลิโอ |
 
 ---
 
