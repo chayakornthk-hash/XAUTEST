@@ -1,23 +1,72 @@
+# XAUUSD AI Gold Analysis - Docker Compose Configuration
+# Production-ready setup with security best practices
+
 services:
-  claw-empire:
+  xauusd:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         APP_UID: 10001
         APP_GID: 10001
-    container_name: claw-empire
+    container_name: xauusd-ai
     restart: unless-stopped
+    
+    # Environment configuration
     env_file:
       - .env.docker
-      - .env.docker.private
+    
     environment:
-      DB_PATH: /app/data/claw-empire.sqlite
-      LOGS_DIR: /app/data/logs
+      # Core paths (override via .env.docker if needed)
+      DB_PATH: /app/data/xauusd.sqlite
+      LOGS_DIR: /app/logs
+      NODE_ENV: production
+      PORT: 8790
+      HOST: 0.0.0.0
+    
+    # Port mapping
     ports:
-      - "8790:8790"
+      - "${DOCKER_PORT:-8790}:8790"
+    
+    # Persistent volumes
     volumes:
+      # Database persistence
       - ./data:/app/data
-    working_dir: /app
+      # Logs persistence
+      - ./logs:/app/logs
+    
+    # Security options
     security_opt:
       - no-new-privileges:true
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # Logging configuration
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8790/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+# Named volumes for data persistence
+volumes:
+  data:
+    driver: local
+  logs:
+    driver: local

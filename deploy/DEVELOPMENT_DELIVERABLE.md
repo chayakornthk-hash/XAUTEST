@@ -14,6 +14,10 @@ Development Team ได้สร้าง production-ready deployment configurat
 
 | File | Description |
 |------|-------------|
+| `Dockerfile` | Multi-stage Dockerfile สำหรับ simple deployment (root level) |
+| `docker-compose.yml` | Docker Compose สำหรับพัฒนาและทดสอบ |
+| `docker-compose.override.yml` | Development overrides |
+| `.env.docker.example` | Template สำหรับ environment variables |
 | `deploy/Dockerfile.prod` | Multi-stage Dockerfile สำหรับ production build |
 | `deploy/docker-compose.prod.yml` | Docker Compose สำหรับ production deployment |
 | `deploy/docker-compose.nginx.yml` | Nginx reverse proxy configuration (ports 80/443) |

@@ -1,0 +1,33 @@
+# XAUUSD AI Gold Analysis - Development Override
+# This file is automatically used by docker-compose in development
+# For production, use: docker-compose -f docker-compose.yml up
+
+services:
+  xauusd:
+    build:
+      target: builder  # Use builder stage for development
+    
+    environment:
+      NODE_ENV: development
+      VITE_DEV: 1
+    
+    volumes:
+      # Mount source code for hot reload during development
+      - .:/app
+      # Use named volumes for node_modules to avoid overwrite
+      - node_modules:/app/node_modules
+      - data:/app/data
+      - logs:/app/logs
+    
+    # Override command for development
+    command: ["pnpm", "dev"]
+    
+    # Development port mapping (includes Vite dev server)
+    ports:
+      - "${DOCKER_PORT:-8790}:8790"
+      - "${VITE_PORT:-8800}:8800"
+
+volumes:
+  node_modules:
+  data:
+  logs:
