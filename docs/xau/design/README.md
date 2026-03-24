@@ -16,6 +16,9 @@
 |--------|-----------|--------|
 | [UI_ASSETS_VERIFICATION.md](./UI_ASSETS_VERIFICATION.md) | รายงานตรวจสอบ UI Assets | ✅ Complete |
 | [DESIGN_HANDOFF.md](./DESIGN_HANDOFF.md) | เอกสาร Design Handoff พร้อม Specs | ✅ Complete |
+| [DOCKER_DESKTOP_VISUAL_GUIDE.md](./docker-desktop/DOCKER_DESKTOP_VISUAL_GUIDE.md) | Docker Desktop Quick Start Visual Guide | ✅ Complete |
+| [UI_MOCKUPS_GOLD_DASHBOARD.md](./UI_MOCKUPS_GOLD_DASHBOARD.md) | UI Mockups สำหรับ AI Gold Chart Dashboard | ✅ Complete |
+| [DESIGN_DELIVERABLE_SUMMARY.md](./DESIGN_DELIVERABLE_SUMMARY.md) | สรุป Deliverables ของทีม Design | ✅ Complete |
 
 ---
 
