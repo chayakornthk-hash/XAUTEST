@@ -1,0 +1,106 @@
+# XAU Gold Trading Analysis - Docker Compose for Windows
+# 
+# Usage:
+#   docker-compose -f docker-compose.xau.yml up -d
+#
+# Prerequisites:
+#   - Docker Desktop for Windows installed
+#   - WSL2 backend enabled (recommended)
+#   - .env file configured
+
+version: "3.8"
+
+services:
+  # Redis for caching and session storage
+  redis:
+    image: redis:7-alpine
+    container_name: xau-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Backend API (FastAPI + ML)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_UID: 10001
+        APP_GID: 10001
+    container_name: xau-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - LOG_LEVEL=info
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/app:/app/app:ro
+      - backend_models:/app/models
+      - backend_data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - xau-network
+    security_opt:
+      - no-new-privileges:true
+
+  # Frontend (development mode with hot reload)
+  frontend:
+    image: node:20-alpine
+    container_name: xau-frontend
+    working_dir: /app
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev -- --host"
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    networks:
+      - xau-network
+
+  # Optional: ML Model Training Worker
+  # Uncomment to enable background model training
+  # ml-worker:
+  #   build:
+  #     context: ./backend
+  #     dockerfile: Dockerfile
+  #   container_name: xau-ml-worker
+  #   command: python -c "from app.services.ai_model import train_model_worker; train_model_worker()"
+  #   env_file:
+  #     - ./backend/.env
+  #   volumes:
+  #     - backend_models:/app/models
+  #     - backend_data:/app/data
+  #   depends_on:
+  #     - redis
+  #   networks:
+  #     - xau-network
+
+volumes:
+  redis_data:
+    driver: local
+  backend_models:
+    driver: local
+  backend_data:
+    driver: local
+
+networks:
+  xau-network:
+    driver: bridge
