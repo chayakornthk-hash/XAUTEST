@@ -13,7 +13,10 @@
 | ลำดับ | เอกสาร | รายละเอียด | สถานะ |
 |-------|--------|------------|-------|
 | 1 | XAU_INFRASTRUCTURE_STRATEGY_v0.1.md | กลยุทธ์ Infrastructure, Cloud Provider, Auto-scaling | ✅ Complete |
-| 2 | XAU_MONITORING_ALERTING_v0.1.md | กลยุทธ์ Monitoring และ Alerting | ✅ Complete |
+| 2 | XAU_MONITORING_ALERTING_v0.1.md | กลยุทธ์ Monitoring และ Alerting (v1.0) | ✅ Complete |
+| 3 | Terraform Configs | CloudWatch Alarms & Dashboards as Code | ✅ Complete |
+| 4 | Runbooks | Incident response runbooks (P1/P2) | ✅ Complete |
+| 5 | Setup Scripts | Automated monitoring setup | ✅ Complete |
 
 ---
 
@@ -215,57 +218,129 @@ Users → CloudFront CDN → Route 53 →
 
 ---
 
-## 7. Dependencies จากทีมอื่น
+## 7. Deliverables to Other Teams
 
-### 7.1 รอจาก Planning
-- [ ] XAU_PRD_v0.1 (ตรวจสอบ requirements)
-- [ ] Data Source decision (Yahoo Finance vs Alpha Vantage)
-- [ ] Expected traffic estimates (MAU, peak concurrent)
-- [ ] SLA/SLO definitions
+### 7.1 ส่งมอบให้ QA/QC
+| Deliverable | Location | Purpose |
+|-------------|----------|---------|
+| Health Check Integration | `scripts/operations/health-check-ops.sh` | Coordinates with QA/QC health checks |
+| Monitoring Validation | CloudWatch Alarms | Alert on test failures |
+| Performance Metrics | CloudWatch Dashboards | Validate QA benchmarks |
 
-### 7.2 รอจาก Development
-- [ ] Docker image specifications
-- [ ] Environment variables list
-- [ ] Health check endpoints
-- [ ] WebSocket requirements
-- [ ] Log format specification
+### 7.2 ส่งมอบให้ DevSecOps
+| Deliverable | Location | Purpose |
+|-------------|----------|---------|
+| Audit Log Specs | Section 6.3 | Security audit requirements |
+| Security Monitoring | Custom metrics | Failed logins, WAF blocks |
+| IAM Integration | Terraform configs | Role-based alarm access |
 
-### 7.3 รอจาก DevSecOps
-- [ ] Security baseline configuration
-- [ ] WAF rules
-- [ ] IAM policies
-- [ ] Secrets rotation policy
-
-### 7.4 รอจาก QA/QC
-- [ ] Load test scripts (k6)
-- [ ] Performance benchmarks
-- [ ] Monitoring validation requirements
-
-### 7.5 รอจาก Design
-- [ ] Final UI assets for CDN optimization
-- [ ] Animation performance requirements
+### 7.3 ส่งมอบให้ Development
+| Deliverable | Location | Purpose |
+|-------------|----------|---------|
+| Log Format Spec | Section 6.1 | Structured logging requirements |
+| Custom Metrics Guide | Section 3 | Application instrumentation |
+| Health Check Spec | Runbooks | Endpoint requirements |
 
 ---
 
-## 8. Next Steps (Operations Action Items)
+## 8. Operations Deliverables Structure
 
-### Phase 1: Preparation (รอ PRD)
-1. รีวิว PRD v0.1 จาก Planning
-2. Refine architecture ตาม requirements ที่ชัดเจน
-3. Setup AWS account และ foundational VPC
+```
+scripts/operations/
+├── terraform/
+│   ├── cloudwatch-alarms.tf      # CloudWatch Alarms (10+ alerts)
+│   └── cloudwatch-dashboard.tf   # 3 Dashboard definitions
+├── dashboards/
+│   └── cloudwatch-dashboards.json # Dashboard JSON exports
+├── runbooks/
+│   ├── README.md                 # Runbook index
+│   ├── data-pipeline-failure.md  # P1: Gold price pipeline
+│   ├── api-high-latency.md       # P2: API performance
+│   └── database-failover.md      # P1: RDS failover
+├── setup-monitoring.sh           # Automated setup script
+└── health-check-ops.sh           # Integration with QA/QC
 
-### Phase 2: Infrastructure Setup
-1. Create Terraform/CloudFormation templates
-2. Deploy ECS cluster และ RDS
-3. Setup CI/CD pipeline (GitHub Actions)
-4. Configure monitoring stack
+docs/xau/operations/
+├── OPERATIONS_DELIVERABLE_SUMMARY.md  # This document
+├── XAU_INFRASTRUCTURE_STRATEGY_v0.1.md
+├── XAU_MONITORING_ALERTING_v0.1.md    # v1.0 Complete
+└── README.md
+```
 
-### Phase 3: Production Readiness
-1. Load testing กับ QA/QC
-2. Security audit กับ DevSecOps
-3. Disaster recovery drill
-4. Documentation และ runbooks
-5. On-call training
+---
+
+## 9. Monitoring & Alerting Deliverables (NEW)
+
+### 9.1 CloudWatch Alarms (10 Alerts)
+
+| Severity | Alarm Name | Trigger | Response |
+|----------|------------|---------|----------|
+| P1 | alb-5xx-error-rate-critical | 5xx > 10% for 2 min | Page on-call |
+| P1 | ecs-service-down-critical | 0 running tasks | Page on-call |
+| P1 | rds-connection-failure-critical | No DB connections | Page on-call |
+| P1 | gold-price-stale-critical | No updates > 3 min | Page on-call |
+| P2 | api-latency-p95-high | p95 > 3s for 5 min | Slack notify |
+| P2 | error-rate-high | Error rate > 5% | Slack notify |
+| P2 | ecs-cpu-high | CPU > 80% | Slack notify |
+| P2 | ecs-memory-high | Memory > 85% | Slack notify |
+| P3 | ecs-cpu-warning | CPU > 70% | Email |
+| P3 | rds-storage-warning | Free < 5GB | Email |
+
+### 9.2 CloudWatch Dashboards (3 Dashboards)
+
+1. **Executive Dashboard** - High-level business metrics
+   - System status, Concurrent users, Response time, Error rate
+   - Gold price lag, AI prediction latency, API uptime
+
+2. **Operations Dashboard** - Technical infrastructure metrics
+   - ECS CPU/Memory, RDS metrics, ALB statistics
+
+3. **Data Pipeline Dashboard** - Real-time data metrics
+   - Data source status, Price updates, WebSocket connections, Cache hit rate
+
+### 9.3 Runbooks (3 Runbooks)
+
+| Runbook | Severity | Purpose |
+|---------|----------|---------|
+| data-pipeline-failure.md | P1 | Gold price pipeline failure |
+| api-high-latency.md | P2 | API performance degradation |
+| database-failover.md | P1 | RDS Multi-AZ failover |
+
+### 9.4 Automation Scripts
+
+| Script | Purpose |
+|--------|---------|
+| `setup-monitoring.sh` | One-command monitoring setup |
+| `health-check-ops.sh` | Integrated health check with QA/QC |
+| Terraform configs | Infrastructure as Code |
+
+---
+
+## 10. Next Steps (Updated)
+
+### Phase 1: Immediate (This Week)
+1. ✅ Monitoring Strategy Document (Complete)
+2. ✅ Terraform configs for alarms/dashboards (Complete)
+3. ✅ Runbooks for common incidents (Complete)
+4. ✅ Setup automation scripts (Complete)
+
+### Phase 2: Infrastructure Deployment (Post-PRD)
+1. Deploy Terraform configurations
+2. Configure SNS topics and subscriptions
+3. Setup PagerDuty integration
+4. Test alarm notifications
+
+### Phase 3: Integration & Validation
+1. Integrate with QA/QC health checks
+2. Validate dashboards with real data
+3. Run incident response drill
+4. On-call team training
+
+### Phase 4: Production Readiness
+1. Production monitoring validation
+2. Load test with monitoring
+3. Chaos engineering (optional)
+4. Documentation sign-off
 
 ---
 
@@ -316,6 +391,6 @@ Users → CloudFront CDN → Route 53 →
 ---
 
 **หมายเหตุ:** 
-- เอกสารนี้เป็นเวอร์ชันเริ่มต้น (v0.1) สำหรับ kickoff phase
-- จะมีการปรับปรุงหลังจากได้รับ PRD v0.1 จาก Planning Team
-- ทุกทีมสามารถแสดงความคิดเห็นเพื่อปรับปรุง strategy
+- เอกสารนี้เป็นเวอร์ชัน v1.0 สำหรับ kickoff phase
+- Operations deliverables ทั้งหมดเสร็จสมบูรณ์
+- พร้อมสำหรับการ deploy monitoring stack หลังได้รับ PRD
