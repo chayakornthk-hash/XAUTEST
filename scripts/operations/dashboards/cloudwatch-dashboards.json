@@ -1,0 +1,336 @@
+{
+  "description": "CloudWatch Dashboard JSON Definitions for XAU Project",
+  "version": "1.0",
+  "created": "2026-03-24",
+  "dashboards": {
+    "executive": {
+      "dashboardName": "xau-gold-trading-executive-overview",
+      "widgets": [
+        {
+          "type": "metric",
+          "x": 0,
+          "y": 1,
+          "width": 6,
+          "height": 3,
+          "properties": {
+            "title": "System Status",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/ECS", "ServiceStatus", "ClusterName", "xau-gold-trading", "ServiceName", "xau-api", {"color": "#2ca02c", "label": "ECS Service"}],
+              ["AWS/RDS", "Status", "DBInstanceIdentifier", "xau-postgres", {"color": "#2ca02c", "label": "Database"}]
+            ],
+            "annotations": {
+              "horizontal": [{"value": 1, "label": "Healthy", "color": "#2ca02c"}]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 6,
+          "y": 1,
+          "width": 6,
+          "height": 3,
+          "properties": {
+            "title": "Concurrent Users",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "ConcurrentUsers", {"color": "#1f77b4", "label": "Users"}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 500, "label": "Target", "color": "#ff7f0e"},
+                {"value": 1000, "label": "Scale Threshold", "color": "#d62728"}
+              ]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 12,
+          "y": 1,
+          "width": 6,
+          "height": 3,
+          "properties": {
+            "title": "API Response Time (p95)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "app/xau-alb/1234567890", {"color": "#1f77b4", "stat": "p95", "label": "p95 Latency"}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 1, "label": "Target", "color": "#2ca02c"},
+                {"value": 3, "label": "Alert Threshold", "color": "#d62728"}
+              ]
+            },
+            "yAxis": {"left": {"min": 0, "max": 5}}
+          }
+        },
+        {
+          "type": "metric",
+          "x": 18,
+          "y": 1,
+          "width": 6,
+          "height": 3,
+          "properties": {
+            "title": "Error Rate (%)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              [{"expression": "(m1 / m2) * 100", "label": "Error Rate %", "id": "e1", "color": "#d62728"}],
+              ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "app/xau-alb/1234567890", {"id": "m1", "visible": false}],
+              [".", "RequestCount", ".", ".", {"id": "m2", "visible": false}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 1, "label": "Target", "color": "#2ca02c"},
+                {"value": 5, "label": "Warning", "color": "#ff7f0e"}
+              ]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 0,
+          "y": 4,
+          "width": 8,
+          "height": 3,
+          "properties": {
+            "title": "Gold Price Update Lag",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "PriceUpdateLag", {"color": "#ff7f0e", "label": "Lag (seconds)", "stat": "Average"}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 5, "label": "Target", "color": "#2ca02c"},
+                {"value": 15, "label": "Warning", "color": "#d62728"}
+              ]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 8,
+          "y": 4,
+          "width": 8,
+          "height": 3,
+          "properties": {
+            "title": "AI Prediction Latency",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "AIPredictionLatency", {"color": "#9467bd", "stat": "p95", "label": "p95 Latency"}],
+              ["...", {"color": "#9467bd", "stat": "p50", "label": "p50 Latency"}]
+            ],
+            "annotations": {
+              "horizontal": [{"value": 2000, "label": "Target (2s)", "color": "#2ca02c"}]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 16,
+          "y": 4,
+          "width": 8,
+          "height": 3,
+          "properties": {
+            "title": "API Uptime (24h)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              [{"expression": "100 - ((m1 / 86400) * 100)", "label": "Uptime %", "id": "e1", "color": "#2ca02c"}],
+              ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count", "LoadBalancer", "app/xau-alb/1234567890", {"id": "m1", "visible": false, "stat": "Sum", "period": 86400}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 99.9, "label": "SLA", "color": "#2ca02c"},
+                {"value": 99.0, "label": "Minimum", "color": "#d62728"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "operations": {
+      "dashboardName": "xau-gold-trading-operations-technical",
+      "widgets": [
+        {
+          "type": "metric",
+          "x": 0,
+          "y": 1,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "ECS CPU Utilization (%)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/ECS", "CPUUtilization", "ClusterName", "xau-gold-trading", "ServiceName", "xau-api", {"color": "#1f77b4"}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 70, "label": "Warning", "color": "#ff7f0e"},
+                {"value": 80, "label": "Critical", "color": "#d62728"}
+              ]
+            },
+            "yAxis": {"left": {"min": 0, "max": 100}}
+          }
+        },
+        {
+          "type": "metric",
+          "x": 8,
+          "y": 1,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "ECS Memory Utilization (%)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/ECS", "MemoryUtilization", "ClusterName", "xau-gold-trading", "ServiceName", "xau-api", {"color": "#ff7f0e"}]
+            ],
+            "annotations": {
+              "horizontal": [{"value": 85, "label": "Critical", "color": "#d62728"}]
+            },
+            "yAxis": {"left": {"min": 0, "max": 100}}
+          }
+        },
+        {
+          "type": "metric",
+          "x": 16,
+          "y": 1,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "ECS Running Tasks",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/ECS", "RunningTaskCount", "ClusterName", "xau-gold-trading", "ServiceName", "xau-api", {"color": "#2ca02c"}]
+            ],
+            "annotations": {
+              "horizontal": [{"value": 2, "label": "Minimum", "color": "#d62728"}]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 0,
+          "y": 7,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "RDS CPU Utilization (%)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "xau-postgres", {"color": "#9467bd"}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 70, "label": "Warning", "color": "#ff7f0e"},
+                {"value": 85, "label": "Critical", "color": "#d62728"}
+              ]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 8,
+          "y": 7,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "RDS Database Connections",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", "xau-postgres", {"color": "#8c564b"}]
+            ]
+          }
+        },
+        {
+          "type": "metric",
+          "x": 16,
+          "y": 7,
+          "width": 8,
+          "height": 6,
+          "properties": {
+            "title": "RDS Free Storage (GB)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              [{"expression": "m1 / 1073741824", "label": "Free GB", "id": "e1", "color": "#e377c2"}],
+              ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", "xau-postgres", {"id": "m1", "visible": false}]
+            ],
+            "annotations": {
+              "horizontal": [
+                {"value": 5, "label": "Warning", "color": "#ff7f0e"},
+                {"value": 1, "label": "Critical", "color": "#d62728"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "data_pipeline": {
+      "dashboardName": "xau-gold-trading-data-pipeline",
+      "widgets": [
+        {
+          "type": "metric",
+          "x": 0,
+          "y": 1,
+          "width": 6,
+          "height": 4,
+          "properties": {
+            "title": "Data Source Status",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "DataSourceStatus", "Source", "YahooFinance", {"color": "#2ca02c", "label": "Yahoo Finance"}],
+              ["...", "Source", "AlphaVantage", {"color": "#ff7f0e", "label": "Alpha Vantage"}],
+              ["...", "Source", "Fallback", {"color": "#1f77b4", "label": "Fallback"}]
+            ]
+          }
+        },
+        {
+          "type": "metric",
+          "x": 6,
+          "y": 1,
+          "width": 6,
+          "height": 4,
+          "properties": {
+            "title": "Price Updates Per Minute",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "GoldPriceUpdatesPerMinute", {"color": "#ff7f0e", "stat": "Sum"}]
+            ],
+            "annotations": {
+              "horizontal": [{"value": 6, "label": "Expected (10s interval)", "color": "#2ca02c"}]
+            }
+          }
+        },
+        {
+          "type": "metric",
+          "x": 12,
+          "y": 1,
+          "width": 6,
+          "height": 4,
+          "properties": {
+            "title": "WebSocket Active Connections",
+            "region": "ap-southeast-1",
+            "metrics": [
+              ["XAU/Application", "WebSocketConnections", {"color": "#9467bd"}]
+            ]
+          }
+        },
+        {
+          "type": "metric",
+          "x": 18,
+          "y": 1,
+          "width": 6,
+          "height": 4,
+          "properties": {
+            "title": "Cache Hit Rate (%)",
+            "region": "ap-southeast-1",
+            "metrics": [
+              [{"expression": "(m1 / (m1 + m2)) * 100", "label": "Hit Rate %", "id": "e1", "color": "#2ca02c"}],
+              ["AWS/ElastiCache", "CacheHits", "CacheClusterId", "xau-redis", {"id": "m1", "visible": false}],
+              [".", "CacheMisses", ".", ".", {"id": "m2", "visible": false}]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
